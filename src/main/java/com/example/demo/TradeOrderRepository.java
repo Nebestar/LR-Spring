@@ -11,7 +11,6 @@ public class TradeOrderRepository {
     private final List<TradeOrder> orderList = new ArrayList<>();
 
     public TradeOrderRepository() {
-        // Стартовые демо-заявки для наглядности при первом запуске
         orderList.add(new TradeOrder("SBER", "Покупка", "Акции", 10, 285.50, "2026-12-31", "Лимитная заявка на просадке"));
         orderList.add(new TradeOrder("OFZ-26238", "Покупка", "Облигации", 5, 590.00, "2026-12-20", "Долгосрочный портфель"));
     }
