@@ -1,6 +1,5 @@
 package com.example.demo;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
@@ -11,7 +10,6 @@ import org.springframework.web.bind.annotation.*;
 public class TradeOrderController {
     private final TradeOrderService orderService;
 
-    @Autowired
     public TradeOrderController(TradeOrderService orderService) {
         this.orderService = orderService;
     }
@@ -29,15 +27,13 @@ public class TradeOrderController {
         return "index";
     }
 
-    // Размещать заявки - клиент и админ
     @PreAuthorize("hasAnyRole('CLIENT', 'ADMIN')")
     @PostMapping("/addOrder")
-    public String addOrder(@ModelAttribute TradeOrder order) {
-        orderService.addOrder(order);
+    public String addOrder(@ModelAttribute TradeOrder order, Authentication authentication) {
+        orderService.addOrder(order, authentication.getName());
         return "redirect:/";
     }
 
-    // Удалять заявки - админ
     @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/deleteOrder/{id}")
     public String deleteOrder(@PathVariable Long id) {
@@ -45,19 +41,24 @@ public class TradeOrderController {
         return "redirect:/";
     }
 
-    // Менять статус исполнения заявки - админ
     @PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/updateOrder/{id}")
-    public String updateOrder(@PathVariable Long id, @RequestParam boolean executed) {
-        orderService.updateOrderStatus(id, executed);
+    public String updateOrder(@PathVariable Long id, @RequestParam boolean executed, Authentication authentication) {
+        orderService.updateOrderStatus(id, executed, authentication.getName());
         return "redirect:/";
     }
 
-    // Оставлять/редактировать коммы - аналитик и админ
     @PreAuthorize("hasAnyRole('ANALYST', 'ADMIN')")
     @PostMapping("/commentOrder/{id}")
     public String commentOrder(@PathVariable Long id, @RequestParam String comment) {
         orderService.updateOrderComment(id, comment);
+        return "redirect:/";
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @PostMapping("/addExecution/{id}")
+    public String addExecution(@PathVariable Long id, @RequestParam String description) {
+        orderService.addExecutionStep(id, description);
         return "redirect:/";
     }
 }

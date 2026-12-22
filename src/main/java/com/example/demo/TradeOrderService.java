@@ -1,42 +1,88 @@
 package com.example.demo;
 
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.List;
 
 @Service
 public class TradeOrderService {
     private final TradeOrderRepository orderRepository;
+    private final AppUserRepository userRepository;
+    private final OrderExecutionRepository executionRepository;
+    private final OrderHistoryRepository historyRepository;
 
-    @Autowired
-    public TradeOrderService(TradeOrderRepository orderRepository) {
+    public TradeOrderService(TradeOrderRepository orderRepository,
+                             AppUserRepository userRepository,
+                             OrderExecutionRepository executionRepository,
+                             OrderHistoryRepository historyRepository) {
         this.orderRepository = orderRepository;
+        this.userRepository = userRepository;
+        this.executionRepository = executionRepository;
+        this.historyRepository = historyRepository;
     }
 
-    public void addOrder(TradeOrder order) {
+    @Transactional
+    public TradeOrder addOrder(TradeOrder order, String username) {
         if (order.getTicker() != null) {
             order.setTicker(order.getTicker().trim().toUpperCase());
         }
-        orderRepository.addOrder(order);
+        if (order.getPriority() == null || order.getPriority().isBlank()) {
+            order.setPriority("Обычный");
+        }
+        order.setCreatedAt(LocalDateTime.now());
+        userRepository.findByUsername(username).ifPresent(order::setUser);
+        return orderRepository.save(order);
     }
 
     public List<TradeOrder> getOrders(String keyword, String category) {
-        if ((keyword == null || keyword.trim().isEmpty()) &&
-                (category == null || category.trim().isEmpty() || category.equals("Все"))) {
-            return orderRepository.getAllOrders();
+        String kw = (keyword == null) ? "" : keyword.trim();
+        String cat = (category == null || category.isBlank()) ? "Все" : category;
+        return orderRepository.searchOrders(kw, cat);
+    }
+
+    public List<TradeOrder> getAllSorted(String sortBy) {
+        if ("total".equalsIgnoreCase(sortBy)) {
+            List<TradeOrder> list = orderRepository.findAll();
+            list.sort(Comparator.comparingDouble(TradeOrder::getTotalAmount).reversed());
+            return list;
         }
-        return orderRepository.searchOrders(keyword, category);
+        Sort sort = switch (sortBy == null ? "id" : sortBy.toLowerCase()) {
+            case "ticker" -> Sort.by("ticker").ascending();
+            case "price" -> Sort.by("price").descending();
+            default -> Sort.by("id").ascending();
+        };
+        return orderRepository.findAll(sort);
     }
 
+    @Transactional
     public void deleteOrder(Long id) {
-        orderRepository.deleteOrder(id);
+        orderRepository.deleteById(id);
     }
 
-    public void updateOrderStatus(Long id, boolean executed) {
-        orderRepository.findById(id).ifPresent(order -> order.setExecuted(executed));
+    @Transactional
+    public TradeOrder updateOrderStatus(Long id, boolean executed, String changedBy) {
+        TradeOrder order = orderRepository.findById(id).orElseThrow();
+        String oldStatus = order.isExecuted() ? "Исполнена" : "Ожидает";
+        String newStatus = executed ? "Исполнена" : "Ожидает";
+        order.setExecuted(executed);
+        TradeOrder saved = orderRepository.save(order);
+        historyRepository.save(new OrderHistory(oldStatus, newStatus, changedBy, saved));
+        return saved;
     }
 
+    @Transactional
     public void updateOrderComment(Long id, String comment) {
-        orderRepository.findById(id).ifPresent(order -> order.setComment(comment));
+        TradeOrder order = orderRepository.findById(id).orElseThrow();
+        order.setComment(comment);
+        orderRepository.save(order);
+    }
+
+    @Transactional
+    public void addExecutionStep(Long orderId, String description) {
+        TradeOrder order = orderRepository.findById(orderId).orElseThrow();
+        executionRepository.save(new OrderExecution(description, order));
     }
 }
