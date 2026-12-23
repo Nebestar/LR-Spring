@@ -63,15 +63,14 @@ spring.jpa.properties.hibernate.format_sql=true
    <img width="1837" height="616" alt="image" src="https://github.com/user-attachments/assets/7e824088-8a9c-4a65-920c-df49a6ee1795" />
 
 
-2. **Работа в веб-терминале и проверка сохранности данных:** под ролью `CLIENT` добавлена новая торговая заявка, под ролью `ADMIN` изменен ее статус на «Исполнена» и добавлен этап исполнения. После полной остановки и повторного запуска сервера Spring Boot все данные сохранились.
-  <img width="1002" height="910" alt="image" src="https://github.com/user-attachments/assets/737cd95e-2685-4076-9d60-7525efa07b58" />
+2. **Работа в веб-терминале и проверка сохранности данных:** под ролью `CLIENT` добавлена новая торговая заявка `GAZP`, под ролью `ADMIN` ее статус изменен на «Исполнена». После полной остановки и повторного запуска сервера Spring Boot все данные сохранились.
+<img width="1002" height="910" alt="image" src="https://github.com/user-attachments/assets/737cd95e-2685-4076-9d60-7525efa07b58" />
 
-3. **Проверка данных в pgAdmin 4:** выполнены SQL-запросы к таблицам `trade_orders`, `app_users`, `order_history`, `login_history` и `order_executions`, подтвердившие корректность записи данных и связей:
+3. **Проверка данных в pgAdmin 4:** в дереве объектов базы `trading_db` подтверждено наличие всех 5 таблиц (`app_users`, `login_history`, `order_executions`, `order_history`, `trade_orders`), а также выполнены SQL-запросы для проверки сохраненных записей и связей:
    ```sql
    SELECT id, ticker, operation_type, category, quantity, price, priority, executed, user_id
    FROM public.trade_orders
    ORDER BY id ASC;
-   ```
    <img width="1598" height="758" alt="image" src="https://github.com/user-attachments/assets/1c1eea66-88b6-4807-9da0-150310c9af3c" />
 <img width="1012" height="255" alt="image" src="https://github.com/user-attachments/assets/08e4316b-7ea9-4c4a-ba4e-a06eec0c759d" />
 <img width="1003" height="311" alt="image" src="https://github.com/user-attachments/assets/055760f2-16ff-4cd6-998d-cfbb94303c59" />
